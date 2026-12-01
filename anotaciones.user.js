@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Anotaciones NayPsis Usuarios Universal
 // @namespace    naypsis.anotaciones.universal
-// @version      1.2.0
+// @version      1.3.0
 // @description  Selector de cursos para Anotaciones NAPSIS
 // @match        https://snd.napsis.cl/*
 // @match        https://ncore.napsis.cl/*
@@ -371,8 +371,9 @@ function readHistory(f){
  }}
  return {roster,roots:roots.length,unresolved};
 }
-// RIE Smart: local advisory retrieval only. No history/description is sent to Core.
-let rieCache=null,rieLoading=null;
+// RIE Smart: búsqueda local y piloto Groq con consulta abstracta ingresada manualmente.
+let rieCache=null,rieLoading=null,riePilotKey='';
+function fetchRieAI(consulta,clave){return new Promise((resolve,reject)=>GM_xmlhttpRequest({method:'POST',url:endpoint,headers:{'Content-Type':'text/plain;charset=UTF-8'},data:JSON.stringify({action:'rie_ai',consulta,clave_piloto:clave,confirmacion:true}),anonymous:false,timeout:60000,onload(r){try{const x=JSON.parse(r.responseText);if(!x.ok||!Array.isArray(x.rows))throw Error(x.error||'Respuesta inválida');resolve(x);}catch(e){reject(e);}},onerror:()=>reject(Error('Sin conexión a Core')),ontimeout:()=>reject(Error('Groq no respondió; no reintentes inmediatamente'))}));}
 function fetchRie(force=false){
  if(force)rieCache=null;
  if(rieCache)return Promise.resolve(rieCache);if(rieLoading)return rieLoading;
@@ -401,8 +402,26 @@ function makeRieControl(entry,course){
   const note=make('p','Coincidencias orientativas, no hechos acreditados ni sanciones decididas. Revisa negaciones, contexto, edad, atenuantes y agravantes (arts. 120–122, pp. 173–175).');box.append(note);
   if(String(course?.code)==='10'){box.append(make('p','Educación parvularia: no corresponde aplicar medidas disciplinarias sancionatorias. Consultar medidas formativas y resolución colaborativa (arts. 184–185, pp. 221–222).'));return;}
   if(entry.kind==='pos'){box.append(make('p','Registro identificado como positivo. No se realiza búsqueda de faltas.'));return;}
-  const input=make('textarea',null,'rie-query');input.setAttribute('aria-label','Texto de consulta, editable localmente');input.value=String(entry.text||'').replace(/\b(?:\d{1,2}[\/-]\d{1,2}[\/-]\d{4}|\d{4}-\d{2}-\d{2})\b/g,'').trim();box.append(make('p','Puedes ajustar la consulta para dejar únicamente la conducta descrita. El texto no se envía a Core.'),input);
-  const actions=make('div',null,'rie-actions'),search=make('button','Buscar'),all=make('button','Ver catálogo'),refresh=make('button','Actualizar RIE');for(const b of [search,all,refresh])b.type='button';actions.append(search,all,refresh);box.append(actions);const results=make('div');box.append(results);
+  const input=make('textarea',null,'rie-query');input.setAttribute('aria-label','Texto de consulta, editable localmente');input.value=String(entry.text||'').replace(/\b(?:\d{1,2}[\/-]\d{1,2}[\/-]\d{4}|\d{4}-\d{2}-\d{2})\b/g,'').trim();box.append(make('p','Búsqueda local: puedes ajustar la descripción. Este campo nunca se envía a Core.'),input);
+  const actions=make('div',null,'rie-actions'),search=make('button','Buscar'),all=make('button','Ver catálogo'),refresh=make('button','Actualizar RIE');for(const b of [search,all,refresh])b.type='button';actions.append(search,all,refresh);box.append(actions);
+  const ai=make('details');ai.append(make('summary','✨ Consultar normativa con IA · Groq (piloto)'));
+  ai.append(make('p','Solo consultas ficticias o abstractas. No copies anotaciones reales, nombres, cursos, fechas, diagnósticos ni detalles identificables. El texto de este campo se enviará a Groq.'));
+  const abstract=make('textarea',null,'rie-query');abstract.placeholder='Ej.: ¿Qué disposiciones regulan cambiarse de asiento sin permiso?';abstract.maxLength=700;abstract.setAttribute('aria-label','Consulta normativa abstracta para Groq');ai.append(abstract);
+  const k=make('input');k.type='password';k.autocomplete='off';k.placeholder='Clave privada del piloto RIE';k.setAttribute('aria-label','Clave privada del piloto RIE');k.value=riePilotKey;ai.append(k);
+  const consent=make('label'), check=make('input');check.type='checkbox';consent.append(check,document.createTextNode(' Confirmo que es una consulta ficticia o abstracta sin datos personales.'));ai.append(consent);
+  const ask=make('button','Consultar con Groq');ask.type='button';ai.append(ask);const aiResults=make('div');ai.append(aiResults);box.append(ai);
+  const results=make('div');box.append(results);
+  ask.onclick=async()=>{
+   const query=abstract.value.trim(),key=k.value.trim();
+   if(!check.checked||query.length<10||!key){aiResults.textContent='Completa la consulta, clave y confirmación.';return;}
+   if(/@|https?:|\b\d{3,}\b|\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/i.test(query)){aiResults.textContent='Quita identificadores, correos, fechas y enlaces antes de consultar.';return;}
+   ask.disabled=true;aiResults.textContent='Consultando normativa…';
+   try{const response=await fetchRieAI(query,key);riePilotKey=key;k.value=key;aiResults.replaceChildren(make('p','Disposiciones recuperadas por IA. No constituyen clasificación individual ni recomendación de sanción.'));
+    if(!response.rows.length)aiResults.append(make('p','No se identificaron disposiciones pertinentes. Consulta el catálogo.'));
+    for(const r of response.rows){const item=make('div',null,'rie-result');item.append(make('strong',r.nivel+' · Art. '+r.articulo+' '+r.inciso+' · p. '+r.pagina),make('p',r.conducta));const d=make('details');d.append(make('summary','Medidas y procedimiento contemplados en el RIE'),make('p','Art. '+r.art_medidas+' · pp. '+r.pag_medidas),make('p','Formativas: '+r.formativas),make('p','Sancionatorias contempladas (no prescritas): '+r.sancionatorias),make('p','Responsables: '+r.responsable),make('p','Procedimiento: '+r.procedimiento));item.append(d);aiResults.append(item);}
+   }catch(e){const errors={RIE_AI_CLAVE_INVALIDA:'Clave del piloto inválida o vencida.',RIE_AI_INTERVALO:'Espera al menos 65 segundos entre consultas.',RIE_AI_LIMITE_DIARIO:'Se alcanzó el límite diario del piloto (20 consultas).',GROQ_NO_CONFIGURADO:'Core aún no tiene configurada la clave Groq.',GROQ_HTTP_429:'Groq alcanzó su cuota gratuita.',RIE_AI_CONSULTA_INVALIDA:'Consulta inválida: usa una situación abstracta sin identificadores.'};aiResults.textContent=(errors[e.message]||'IA no disponible: '+e.message)+' La búsqueda local sigue disponible.';}
+   finally{ask.disabled=false;check.checked=false;}
+  };
   function render(catalog=false){
    results.replaceChildren();const ranked=catalog?rows.map(r=>({r})):rankRie(input.value,rows,course);if(!ranked.length){results.append(make('p','Sin coincidencia suficiente. No se puede sugerir una categoría; revisa el catálogo o reformula la conducta.'));return;}
    const candidates=catalog?ranked:ranked.filter(x=>x.score>=Math.max(1.6,ranked[0].score*0.25));const shown=catalog?candidates:candidates.slice(0,8);const levels=[...new Set(candidates.map(x=>x.r.nivel))];results.append(make('p',catalog?'Catálogo completo · '+shown.length+' disposiciones':(levels.length>1?'Coincidencias de distintas categorías: revisar todas las pertinentes.':'Posibles coincidencias: '+levels.join(', '))+' · '+shown.length+' de '+candidates.length+' resultados.'));
