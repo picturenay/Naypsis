@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Anotaciones NayPsis Usuarios Universal
 // @namespace    naypsis.anotaciones.universal
-// @version      1.3.0
+// @version      1.3.1
 // @description  Selector de cursos para Anotaciones NAPSIS
 // @match        https://snd.napsis.cl/*
 // @match        https://ncore.napsis.cl/*
@@ -9,7 +9,7 @@
 // @connect      script.google.com
 // @connect      script.googleusercontent.com
 // @connect      accounts.google.com
-// @run-at       document-idle
+// @run-at       document-start
 // @updateURL    https://raw.githubusercontent.com/picturenay/Naypsis/main/anotaciones.meta.js
 // @downloadURL  https://raw.githubusercontent.com/picturenay/Naypsis/main/anotaciones.user.js
 // ==/UserScript==
