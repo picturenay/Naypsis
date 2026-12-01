@@ -1,0 +1,18 @@
+// ==UserScript==
+// @name         NayPsis Overlay
+// @namespace    naypsis.overlay
+// @version      1.6.1
+// @description  Horario y evaluaciones desde NayPsis Core
+// @match        https://snd.napsis.cl/fesantamaria/*
+// @grant        GM_xmlhttpRequest
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_deleteValue
+// @connect      script.google.com
+// @connect      script.googleusercontent.com
+// @connect      accounts.google.com
+// @run-at       document-idle
+// @noframes
+// @updateURL    https://raw.githubusercontent.com/picturenay/Naypsis/main/overlay.meta.js
+// @downloadURL  https://raw.githubusercontent.com/picturenay/Naypsis/main/overlay.user.js
+// ==/UserScript==
