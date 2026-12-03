@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Notas NayPsis Usuarios Universal
 // @namespace    napsis.notas.usuarios.universal
-// @version      1.3.1
+// @version      1.3.2
 // @description  Navegación por curso y creación e importación local de calificaciones
 // @match        https://ncore.napsis.cl/libro/notas*
 // @match        https://snd.napsis.cl/*
@@ -94,7 +94,7 @@
   #nn-panel .dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}#nn-panel .dash-card{border:1px solid #d4deea;border-radius:12px;padding:15px;background:#fff}#nn-panel .dash-card h3{font-size:16px;color:#174f7c;margin:0 0 10px}#nn-panel .dash-item{border-top:1px solid #e2e8f0;padding:10px 0}#nn-panel .dash-item button{width:auto!important;max-width:none!important}#nn-panel .dash-bar{height:7px;background:#e2e8f0;border-radius:5px;overflow:hidden;margin:8px 0}#nn-panel .dash-bar span{display:block;height:100%;background:#288367}#nn-panel .dash-info{font-size:12px;color:#526477;line-height:1.5}#nn-panel .dash-top{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}#nn-panel .dash-top select{width:auto;min-width:170px}
   #nn-panel .dash-card.dash-active{border:2px solid #327db9;background:#f2f8ff}#nn-panel .dash-selected{background:#e1effc;border-radius:7px;padding:10px}#nn-panel .nn-quick .dash-item button{width:100%!important;text-align:left}#nn-panel .nn-quick .dash-item{cursor:default}
   #nn-panel .nn-action-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}#nn-panel .nn-action-buttons button{width:100%;max-width:none!important;margin:0}#nn-panel .nn-action-buttons button[aria-pressed="true"]{outline:3px solid #7bb6dd;outline-offset:2px}#nn-panel #nn-quick-section .nn-quick{margin-top:0!important;border-top:0!important;padding-top:0!important}#nn-panel #nn-grid{background:white;border-radius:10px;padding:18px}#nn-panel #nn-form,#nn-panel #nn-import-form{border:1px solid #d4deea}
-  </style><div class="nn-head"><h3>Notas NayPsis Usuarios Universal v1.3</h3><button id="nn-toggle" class="nn-secondary" type="button" title="Mostrar NAPSIS original">−</button></div><div id="nn-mini" hidden aria-live="polite"></div><div id="nn-body">
+  </style><div class="nn-head"><h3>Notas NayPsis Usuarios Universal v1.3.2</h3><button id="nn-toggle" class="nn-secondary" type="button" title="Mostrar NAPSIS original">−</button></div><div id="nn-mini" hidden aria-live="polite"></div><div id="nn-body">
   <small>Core remoto conectado · año ${remote.year} · ${catalog.length} docentes · solo asignaciones OK. Verifica las asignaturas con NAPSIS.</small><div id="nn-context" hidden style="font-size:12px;line-height:1.4;margin-top:6px"></div><section id="nn-step-teacher"><label>Profesor · puedes cambiar el perfil</label><div id="nn-identity" style="font-size:12px;margin-bottom:6px"></div><select id="nn-teacher" disabled><option value="">Seleccionar profesor</option></select>
   </section><section id="nn-step-course" hidden><label>Curso</label><select id="nn-course" disabled><option value="">Seleccionar curso</option></select>
   <label>Semestre</label><select id="nn-sem"><option value="">Seleccionar semestre</option><option value="1">Primer semestre</option><option value="2">Segundo semestre</option></select>
@@ -545,7 +545,7 @@
     for(const [idx,c] of courses.entries()){if(!t.course(c))continue;const card=document.createElement('article');card.className='dash-card';const active=currentMatches()&&searched.course===c&&searched.sem===sem;if(active)card.classList.add('dash-active');const title=document.createElement('h3');title.textContent=c.label+(active?' · Activo':'');card.append(title);
       t.subjects.forEach((aliases,i)=>{const roles=t.assignments.get(courseKey(c))?.get(i);if(!roles)return;total++;const data=dashCache.get(dashKey(teacher,c,sem,i));const item=document.createElement('div');item.className='dash-item';const selected=active&&dashGroup(teacher,searched.subject)===i;if(selected)item.classList.add('dash-selected');const name=document.createElement('b');name.textContent=dashTitle(teacher,i)+(roles.has('P')?' · Principal':roles.has('S')?' · Secundario':' · Rol no identificado');item.append(name);const info=document.createElement('div');info.className='dash-info';
         if(data){checked++;if(data.slots){filled+=data.filled;slots+=data.slots;const pct=Math.round(data.filled/data.slots*100);info.textContent=`${data.cols} evaluaciones · ${data.rows} alumnos · ${data.filled}/${data.slots} casillas válidas · ${data.slots-data.filled} pendientes (${pct}%)`;const bar=document.createElement('div');bar.className='dash-bar';const fill=document.createElement('span');fill.style.width=pct+'%';bar.append(fill);item.append(info,bar);}else{info.textContent=data.empty?'Sin evaluaciones configuradas':'Sin casillas editables verificables';item.append(info);}const time=document.createElement('div');time.className='dash-info';time.textContent='Consultado: '+new Date(data.at).toLocaleTimeString('es-CL');item.append(time);}else{info.textContent='Sin consultar';item.append(info);}
-        const b=document.createElement('button');b.type='button';b.textContent=selected?'Actualizar avance':data?'Abrir':'Consultar y abrir';b.onclick=()=>{if(!allowWorkspaceChange('actions')&&stage!=='actions')return;return run(()=>dashOpen(idx,i,sem));};item.append(b);card.append(item);});root.append(card);}
+        const b=document.createElement('button');b.type='button';b.textContent=selected?'Actualizar avance':data?'Abrir':'Consultar y abrir';b.onclick=()=>openDashboardAssignment(idx,i,sem);item.append(b);card.append(item);});root.append(card);}
     $(quick?'quick-summary':'dash-summary').textContent=`${checked} de ${total} asignaturas-curso consultadas`+(slots?` · ${filled}/${slots} casillas válidas en consultas realizadas`:'');if(!quick)$('dash-current').hidden=!currentMatches();
   }
   function dashSnapshot(){if(!currentMatches())return false;const key=$('teacher').value,group=dashGroup(key,searched.subject);if(group<0)return false;const g=gradeGrid();let data;if(g){let slots=0,filled=0;for(const row of g.rows)for(const col of g.cols){const e=targetInput(row,col.i);if(!e)continue;slots++;if(parseGrade(e.value)!==null)filled++;}data={cols:g.cols.length,rows:g.rows.length,slots,filled,at:Date.now()};}else if(noGrades()){data={empty:true,at:Date.now()};}else return false;dashCache.set(dashKey(key,searched.course,searched.sem,group),data);if(['actions','form','import','grid'].includes(stage))renderDashboard(true);return true;}
@@ -553,9 +553,42 @@
   $('dashboard-course').onclick=dashShow;$('dash-sem').onchange=renderDashboard;
   async function dashRead(){if(!currentMatches())throw Error('Contexto no confirmado.');if(!gradeGrid()&&!noGrades())await ensureGradeGrid();return dashSnapshot();}
   $('dash-current').onclick=()=>run(async()=>{if(!currentMatches())throw Error('No hay curso activo.');await dashRead();renderDashboard();status('Consulta del curso actual finalizada.');});
-  async function dashOpen(idx,group,sem){
+  // Dashboard navigation: keep an active draft intact and move to the result after rendering.
+  function dashboardTarget(){
+    const message=$('status').textContent;
+    if(stage==='grid')return $('grid');
+    if(stage==='actions'&&noGrades())return $('actions');
+    if(/^(DETENIDO:|No se pudo abrir)/.test(message))return $('status');
+    if(stage==='actions')return $('actions');
+    return $('status');
+  }
+  function revealDashboardTarget(){
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if($('body').hidden)return;
+      const target=dashboardTarget();if(!target||target.hidden)return;
+      const heading=target.querySelector('h2')||target;
+      heading.setAttribute('tabindex','-1');
+      heading.focus({preventScroll:true});
+      target.scrollIntoView({behavior:'smooth',block:'start',inline:'nearest'});
+    }));
+  }
+  async function openDashboardAssignment(idx,group,sem){
+    if(busy)return;
+    const same=currentMatches()&&searched.course===courses[idx]&&searched.sem===sem&&dashGroup($('teacher').value,searched.subject)===group;
+    // Check drafts BEFORE run() temporarily disables the inputs.
+    const preserve=!!(same&&stage==='grid'&&ff&&ff.context===JSON.stringify(searched)&&ff.cells.flat().some(c=>!c.input.disabled&&!ffIgnored(c.input.value)));
+    if(!preserve&&stage!=='actions'&&!allowWorkspaceChange('actions'))return;
+    await run(()=>dashOpen(idx,group,sem,preserve));
+    revealDashboardTarget();
+  }
+  async function dashOpen(idx,group,sem,preserve=false){
     const teacher=$('teacher').value,t=activeTeacher(),c=courses[idx];if(!t?.course(c)||!t.assignments.get(courseKey(c))?.has(group))throw Error('Asignatura fuera del perfil de este curso.');
-    if(currentMatches()&&searched.course===c&&searched.sem===sem&&dashGroup(teacher,searched.subject)===group){await openDefaultGrid();return;}
+    if(currentMatches()&&searched.course===c&&searched.sem===sem&&dashGroup(teacher,searched.subject)===group){
+      if(preserve&&stage==='grid'&&ff&&ff.context===JSON.stringify(searched)){
+        await dashRead();status('Avance actualizado desde NAPSIS. Se conserva el borrador de la planilla.');return;
+      }
+      await openDefaultGrid();return;
+    }
     if(!confirm('Se cambiará la consulta de NAPSIS. Verifica que no tengas notas o promedios sin guardar. ¿Continuar?'))return;
     $('course').value=String(idx);$('sem').value=sem;invalidate();quickSubject=null;
     // Reuse tested navigation, but choose the requested subject from the actual available options.
