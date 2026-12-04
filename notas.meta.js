@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Notas NayPsis Usuarios Universal
 // @namespace    napsis.notas.usuarios.universal
-// @version      1.3.2
+// @version      1.3.3
 // @description  Navegación por curso y creación e importación local de calificaciones
 // @match        https://ncore.napsis.cl/libro/notas*
 // @match        https://snd.napsis.cl/*

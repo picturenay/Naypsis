@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Anotaciones NayPsis Usuarios Universal
 // @namespace    naypsis.anotaciones.universal
-// @version      1.3.3
+// @version      1.3.4
 // @description  Selector de cursos para Anotaciones NAPSIS
 // @match        https://snd.napsis.cl/*
 // @match        https://ncore.napsis.cl/*

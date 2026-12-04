@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Notas NayPsis Usuarios Universal
 // @namespace    napsis.notas.usuarios.universal
-// @version      1.3.2
+// @version      1.3.3
 // @description  Navegación por curso y creación e importación local de calificaciones
 // @match        https://ncore.napsis.cl/libro/notas*
 // @match        https://snd.napsis.cl/*
@@ -94,7 +94,7 @@
   #nn-panel .dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}#nn-panel .dash-card{border:1px solid #d4deea;border-radius:12px;padding:15px;background:#fff}#nn-panel .dash-card h3{font-size:16px;color:#174f7c;margin:0 0 10px}#nn-panel .dash-item{border-top:1px solid #e2e8f0;padding:10px 0}#nn-panel .dash-item button{width:auto!important;max-width:none!important}#nn-panel .dash-bar{height:7px;background:#e2e8f0;border-radius:5px;overflow:hidden;margin:8px 0}#nn-panel .dash-bar span{display:block;height:100%;background:#288367}#nn-panel .dash-info{font-size:12px;color:#526477;line-height:1.5}#nn-panel .dash-top{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}#nn-panel .dash-top select{width:auto;min-width:170px}
   #nn-panel .dash-card.dash-active{border:2px solid #327db9;background:#f2f8ff}#nn-panel .dash-selected{background:#e1effc;border-radius:7px;padding:10px}#nn-panel .nn-quick .dash-item button{width:100%!important;text-align:left}#nn-panel .nn-quick .dash-item{cursor:default}
   #nn-panel .nn-action-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}#nn-panel .nn-action-buttons button{width:100%;max-width:none!important;margin:0}#nn-panel .nn-action-buttons button[aria-pressed="true"]{outline:3px solid #7bb6dd;outline-offset:2px}#nn-panel #nn-quick-section .nn-quick{margin-top:0!important;border-top:0!important;padding-top:0!important}#nn-panel #nn-grid{background:white;border-radius:10px;padding:18px}#nn-panel #nn-form,#nn-panel #nn-import-form{border:1px solid #d4deea}
-  </style><div class="nn-head"><h3>Notas NayPsis Usuarios Universal v1.3.2</h3><button id="nn-toggle" class="nn-secondary" type="button" title="Mostrar NAPSIS original">−</button></div><div id="nn-mini" hidden aria-live="polite"></div><div id="nn-body">
+  </style><div class="nn-head"><h3>Notas NayPsis Usuarios Universal v1.3.3</h3><button id="nn-toggle" class="nn-secondary" type="button" title="Mostrar NAPSIS original">−</button></div><div id="nn-mini" hidden aria-live="polite"></div><div id="nn-body">
   <small>Core remoto conectado · año ${remote.year} · ${catalog.length} docentes · solo asignaciones OK. Verifica las asignaturas con NAPSIS.</small><div id="nn-context" hidden style="font-size:12px;line-height:1.4;margin-top:6px"></div><section id="nn-step-teacher"><label>Profesor · puedes cambiar el perfil</label><div id="nn-identity" style="font-size:12px;margin-bottom:6px"></div><select id="nn-teacher" disabled><option value="">Seleccionar profesor</option></select>
   </section><section id="nn-step-course" hidden><label>Curso</label><select id="nn-course" disabled><option value="">Seleccionar curso</option></select>
   <label>Semestre</label><select id="nn-sem"><option value="">Seleccionar semestre</option><option value="1">Primer semestre</option><option value="2">Segundo semestre</option></select>
@@ -326,6 +326,12 @@
   }
   function findButton(root,label){if(root===document)root=workDoc();if(!root)return null;const n=norm(label);return outside(root,'button,a,input[type=button],input[type=submit]').find(e=>visible(e)&&!e.disabled&&norm(e.value||e.textContent)===n);}
   const getCourse=()=>{if(!activeTeacher())throw Error('Selecciona un profesor.');if($('course').value==='')throw Error('Selecciona un curso.');const c=courses[Number($('course').value)];if(!c||!activeTeacher().course(c))throw Error('Curso no asignado al profesor.');return c;};
+  function notifySync(kind){
+    if(!searched||!currentMatches())return;
+    const c=searched.course, detail={type:'naypsis-sync-signal-v1',module:'notas',kind,course:remote.year+'-'+c.code+'-'+c.level+'-'+c.letter};
+    // Message contains only a course reference. No credentials or student data.
+    try{if(window===window.top)window.dispatchEvent(new CustomEvent('naypsis-sync-signal-v1',{detail}));else window.top.postMessage(detail,'https://snd.napsis.cl');}catch(_){}
+  }
   function currentMatches(){if(!searched)return false;const c=searched.course;return [['Tipo enseñanza',(t,o)=>!!o&&codeMatch(o,c.code)],['Grados',(t,o)=>gradeMatch(c,t,o)],['Cursos',t=>t===norm(c.letter)],['Asignaturas',t=>t===norm(searched.subject)],['Periodo',t=>t===norm(`Nro. ${searched.sem} (Semestre)`) ]].every(([label,test])=>{const e=rowField(document,label);return !!e&&test(norm(selectedText(e)),nativeSelect(e)?e.selectedOptions[0]:{textContent:selectedText(e),value:''});});}
   async function run(fn){if(busy)return;busy=true;saveAttempted=false;const controls=Array.from(panel.querySelectorAll('button,input,select,textarea')).filter(e=>!e.disabled&&e!==$('toggle'));controls.forEach(e=>e.disabled=true);try{await fn();}catch(e){if(stage==='loading')showStage(loaded?($('sub').options.length===1?'retry':'subject'):'course');status('DETENIDO: '+e.message+(saveAttempted?'\nSe pulsó Guardar; resultado no confirmado. Revisa NAPSIS antes de reintentar.':'\nNo se pulsó Guardar desde el script.'));console.warn('[NAPSIS notas]',e);}finally{controls.forEach(e=>e.disabled=false);$('sub').disabled=!loaded||$('sub').options.length===1;$('search').disabled=!loaded;$('load').disabled=!activeTeacher()||$('course').value===''||!$('sem').value;$('course').disabled=!activeTeacher();$('toggle').disabled=false;$('teacher').disabled=false;busy=false;}}
   async function loadCourse(){
@@ -474,6 +480,7 @@
     status('Guardar pulsado. Esperando confirmación de NAPSIS. Si solicita autenticación, complétala manualmente.');
     await wait(()=>!dialog()&&currentMatches()&&duplicateCount(name)>previousCount,'No se pudo confirmar la creación de '+name+'.',60000);
     sessionStorage.removeItem(saveKey);
+    notifySync('evaluacion_confirmada');
     showStage('actions');status('Evaluación guardada y encontrada en NAPSIS: '+name+'. Puedes crear otra evaluación.');
     $('name').value='';$('desc').value='';$('order').value='';
     if(panel.classList.contains('nn-collapsed'))$('toggle').click();
@@ -677,6 +684,7 @@
     for(const e of assigned)for(const grade of e.grades){const entry={...grade,pupil:e.pupil};const input=locate(entry);if(!input){unavailable++;continue;}if(input.value.trim()){occupied++;continue;}chosen.push(entry);}
     if(!chosen.length){status('No hay casillas nuevas disponibles. '+occupied+' ocupadas · '+unavailable+' no editables.');return;}
     if(!confirm('Ingresar '+chosen.length+' notas en '+plan.maps.map(m=>m.targetName).join(', ')+' de '+searched.course.label+' / '+searched.subject+' / semestre '+searched.sem+'?\nSe omiten '+occupied+' ocupadas y '+unavailable+' no editables. NAPSIS podría guardar al salir de cada campo.'))return;
+    notifySync('inicio_guardado');
     let done=0;let last=null;paused=false;stopped=false;
     $('progress').hidden=false;$('meter').max=chosen.length;$('meter').value=0;$('pause').disabled=false;$('stop').disabled=false;$('pause').textContent='Pausar';
     // Compare grades semantically: NAPSIS inserts its own decimal point.
@@ -742,7 +750,7 @@
       for(const e of chosen.slice(0,done))if(!gradeMatches(locate(e)?.value,e))throw Error('La revisión final detectó un cambio en '+e.pupil.name);
       status((stopped?'Importación detenida. ':'Importación terminada. ')+done+' / '+chosen.length+' casillas verificadas. '+(plan.total-chosen.length)+' notas de origen omitidas. Revisa y guarda en NAPSIS si corresponde. Persistencia en servidor no confirmada.');
     }catch(e){status('DETENIDO: '+e.message+'\n'+done+' casillas verificadas. La última casilla pudo cambiar. Revisa antes de volver a importar.');console.warn('[Notas NayPsis]',e);}
-    finally{reviewPlan=null;$('apply').hidden=true;$('review').hidden=true;$('pause').disabled=true;$('stop').disabled=true;$('progress-text').textContent=done+' / '+chosen.length+' casillas verificadas. Para continuar, vuelve a comparar; las casillas ocupadas se omitirán.';}
+    finally{notifySync('verificar_guardado');reviewPlan=null;$('apply').hidden=true;$('review').hidden=true;$('pause').disabled=true;$('stop').disabled=true;$('progress-text').textContent=done+' / '+chosen.length+' casillas verificadas. Para continuar, vuelve a comparar; las casillas ocupadas se omitirán.';}
 
   });
 
