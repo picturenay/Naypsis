@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NayPsis Overlay
 // @namespace    naypsis.overlay
-// @version      1.12.4
+// @version      1.12.5
 // @description  Horario y calendario institucional desde NayPsis Core
 // @match        https://snd.napsis.cl/fesantamaria/*
 // @grant        GM_xmlhttpRequest
